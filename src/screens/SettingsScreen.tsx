@@ -40,6 +40,7 @@ const SettingsScreen = () => {
       loadMedications();
       Keyboard.dismiss();
     } catch (error) {
+      console.error('Failed to add medication', error);
       Alert.alert('Error', 'Failed to add medication');
     }
   };
@@ -58,6 +59,7 @@ const SettingsScreen = () => {
               deleteMedication(id);
               loadMedications();
             } catch (error) {
+              console.error('Failed to delete medication', error);
               Alert.alert('Error', 'Failed to delete medication');
             }
           }

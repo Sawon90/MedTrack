@@ -5,6 +5,7 @@ const DB_NAME = 'MedTrack.db';
 const db = open({ name: DB_NAME });
 
 export const initDatabase = () => {
+  db.execute('PRAGMA foreign_keys = ON;');
   db.execute(
     'CREATE TABLE IF NOT EXISTS medications (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, frequency INTEGER NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP);'
   );
@@ -23,6 +24,7 @@ export const getMedications = (): Medication[] => {
 };
 
 export const deleteMedication = (id: number) => {
+  db.execute('DELETE FROM logs WHERE medication_id = ?;', [id]);
   return db.execute('DELETE FROM medications WHERE id = ?;', [id]);
 };
 
@@ -43,6 +45,13 @@ export const getAllTodaysLogs = (): DoseLog[] => {
     "SELECT * FROM logs WHERE date(taken_at, 'localtime') = date('now', 'localtime');"
   );
   return result.rows?._array || [];
+};
+
+export const deleteLastDose = (medicationId: number) => {
+  return db.execute(
+    "DELETE FROM logs WHERE id = (SELECT id FROM logs WHERE medication_id = ? AND date(taken_at, 'localtime') = date('now', 'localtime') ORDER BY taken_at DESC LIMIT 1);",
+    [medicationId]
+  );
 };
 
 export const getHistory = (startDate: string, endDate: string) => {

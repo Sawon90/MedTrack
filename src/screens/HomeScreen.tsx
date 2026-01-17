@@ -8,7 +8,12 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { getAllTodaysLogs, getMedications, logDose } from '../database/db';
+import {
+  getAllTodaysLogs,
+  getMedications,
+  logDose,
+  deleteLastDose,
+} from '../database/db';
 import { MedicationWithLogs } from '../types';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
@@ -55,6 +60,52 @@ const HomeScreen = () => {
     }
   };
 
+  const handleUndoDose = (med: MedicationWithLogs) => {
+    if (med.logs.length === 0) {
+      Alert.alert('Info', 'No doses logged today to undo.');
+      return;
+    }
+
+    Alert.alert(
+      'Undo Last Dose',
+      `Are you sure you want to remove the last dose for ${med.name}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Undo',
+          style: 'destructive',
+          onPress: () => {
+            try {
+              deleteLastDose(med.id);
+              loadData();
+            } catch (error) {
+              console.error('Failed to undo dose', error);
+              Alert.alert('Error', 'Failed to undo dose');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const showMoreOptions = (med: MedicationWithLogs) => {
+    Alert.alert(
+      'Options',
+      `Manage ${med.name}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Undo Last Dose',
+          onPress: () => handleUndoDose(med),
+        },
+        {
+          text: 'Add Dose',
+          onPress: () => handleTakeMed(med),
+        },
+      ]
+    );
+  };
+
   const renderItem = ({ item }: { item: MedicationWithLogs }) => {
     const isCompleted = item.logs.length >= item.frequency;
 
@@ -66,20 +117,28 @@ const HomeScreen = () => {
             {item.logs.length} / {item.frequency} doses taken today
           </Text>
         </View>
-        <TouchableOpacity
-          style={[styles.button, isCompleted && styles.buttonCompleted]}
-          onPress={() => handleTakeMed(item)}
-          disabled={isCompleted}
-        >
-          <Icon
-            name={isCompleted ? 'check-circle' : 'plus-circle'}
-            size={24}
-            color="#fff"
-          />
-          <Text style={styles.buttonText}>
-            {isCompleted ? 'Taken' : 'Take'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.cardActions}>
+          <TouchableOpacity
+            style={[styles.button, isCompleted && styles.buttonCompleted]}
+            onPress={() => handleTakeMed(item)}
+            disabled={isCompleted}
+          >
+            <Icon
+              name={isCompleted ? 'check-circle' : 'plus-circle'}
+              size={24}
+              color="#fff"
+            />
+            <Text style={styles.buttonText}>
+              {isCompleted ? 'Taken' : 'Take'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.moreButton}
+            onPress={() => showMoreOptions(item)}
+          >
+            <Icon name="dots-vertical" size={24} color="#666" />
+          </TouchableOpacity>
+        </View>
       </View>
     );
   };
@@ -150,6 +209,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     marginTop: 4,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  moreButton: {
+    padding: 8,
+    marginLeft: 4,
   },
   button: {
     backgroundColor: '#007bff',
