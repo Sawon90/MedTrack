@@ -44,3 +44,21 @@ export const getAllTodaysLogs = (): DoseLog[] => {
   );
   return result.rows?._array || [];
 };
+
+export const getHistory = (startDate: string, endDate: string) => {
+  // 1. Get all medications active during this period
+  const medsResult = db.execute(
+    'SELECT * FROM medications WHERE date(created_at, "localtime") <= date(?, "localtime");',
+    [endDate]
+  );
+  const medications: Medication[] = medsResult.rows?._array || [];
+
+  // 2. Get all logs for the period
+  const logsResult = db.execute(
+    'SELECT medication_id, date(taken_at, "localtime") as log_date, count(*) as taken_count FROM logs WHERE date(taken_at, "localtime") BETWEEN ? AND ? GROUP BY medication_id, log_date;',
+    [startDate, endDate]
+  );
+  const logs: any[] = logsResult.rows?._array || [];
+
+  return { medications, logs };
+};

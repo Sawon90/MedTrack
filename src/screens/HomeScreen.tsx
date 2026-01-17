@@ -50,6 +50,7 @@ const HomeScreen = () => {
       logDose(med.id);
       loadData();
     } catch (error) {
+      console.error('Failed to log medication', error);
       Alert.alert('Error', 'Failed to log medication');
     }
   };

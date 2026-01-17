@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import HomeScreen from './src/screens/HomeScreen';
+import HistoryScreen from './src/screens/HistoryScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import { initDatabase } from './src/database/db';
 import { StatusBar, useColorScheme } from 'react-native';
@@ -27,6 +28,8 @@ function App(): React.JSX.Element {
               let iconName = '';
               if (route.name === 'Today') {
                 iconName = 'calendar-check';
+              } else if (route.name === 'History') {
+                iconName = 'history';
               } else if (route.name === 'Meds') {
                 iconName = 'pill';
               }
@@ -38,6 +41,7 @@ function App(): React.JSX.Element {
           })}
         >
           <Tab.Screen name="Today" component={HomeScreen} />
+          <Tab.Screen name="History" component={HistoryScreen} />
           <Tab.Screen name="Meds" component={SettingsScreen} />
         </Tab.Navigator>
       </NavigationContainer>
