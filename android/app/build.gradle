@@ -108,6 +108,17 @@ android {
             resValue "string", "app_name", "MedTrack"
         }
     }
+    applicationVariants.all { variant ->
+        if (variant.buildType.name == "release") {
+            variant.outputs.all {
+                outputFileName = "MedTrack.apk"
+            }
+        } else if (variant.buildType.name == "debug") {
+            variant.outputs.all {
+                outputFileName = "MedTrack-debug.apk"
+            }
+        }
+    }
 }
 
 dependencies {
