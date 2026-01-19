@@ -93,6 +93,7 @@ const SettingsScreen = () => {
           placeholder="Medication Name (e.g. Aspirin)"
           value={name}
           onChangeText={setName}
+          placeholderTextColor="#999"
         />
         <View style={styles.freqRow}>
           <Text style={styles.label}>Times per day:</Text>

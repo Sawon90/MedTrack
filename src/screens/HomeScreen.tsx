@@ -1,13 +1,14 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
+  AppState,
   FlatList,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import {
   getAllTodaysLogs,
   getMedications,
@@ -19,6 +20,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 const HomeScreen = () => {
   const [medications, setMedications] = useState<MedicationWithLogs[]>([]);
+  const navigation = useNavigation<any>();
 
   const loadData = useCallback(() => {
     try {
@@ -36,13 +38,26 @@ const HomeScreen = () => {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadData();
-    }, [loadData]),
-  );
+  useFocusEffect(loadData);
 
-  const handleTakeMed = (med: MedicationWithLogs) => {
+  useEffect(() => {
+    const handleAppStateChange = (nextAppState: string) => {
+      if (nextAppState === 'active') {
+        loadData();
+      }
+    };
+
+    const subscription = AppState.addEventListener(
+      'change',
+      handleAppStateChange,
+    );
+
+    return () => {
+      subscription?.remove();
+    };
+  }, [loadData]);
+
+  const handleTakeMed = useCallback((med: MedicationWithLogs) => {
     if (med.logs.length >= med.frequency) {
       Alert.alert(
         'Done!',
@@ -58,9 +73,9 @@ const HomeScreen = () => {
       console.error('Failed to log medication', error);
       Alert.alert('Error', 'Failed to log medication');
     }
-  };
+  }, [loadData]);
 
-  const handleUndoDose = (med: MedicationWithLogs) => {
+  const handleUndoDose = useCallback((med: MedicationWithLogs) => {
     if (med.logs.length === 0) {
       Alert.alert('Info', 'No doses logged today to undo.');
       return;
@@ -86,7 +101,7 @@ const HomeScreen = () => {
         },
       ]
     );
-  };
+  }, [loadData]);
 
   const showMoreOptions = (med: MedicationWithLogs) => {
     Alert.alert(
@@ -154,7 +169,14 @@ const HomeScreen = () => {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>No medications added yet.</Text>
-            <Text style={styles.emptySubText}>Go to Settings to add some!</Text>
+            <Text style={styles.emptySubText}>
+              <Text
+                style={styles.linkText}
+                onPress={() => navigation.navigate('Meds')}>
+                Go to Meds
+              </Text>
+              {' '}to add some!
+            </Text>
           </View>
         }
       />
@@ -245,9 +267,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   emptySubText: {
-    fontSize: 14,
-    color: '#999',
+    fontSize: 16,
     marginTop: 8,
+    color: '#666',
+  },
+  linkText: {
+    color: '#007bff',
+    textDecorationLine: 'underline',
   },
 });
 
