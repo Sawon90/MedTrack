@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Alert, Keyboard } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Alert, Keyboard, useColorScheme } from 'react-native';
 import { getMedications, addMedication, deleteMedication } from '../database/db';
 import { Medication } from '../types';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -8,6 +8,7 @@ const SettingsScreen = () => {
   const [medications, setMedications] = useState<Medication[]>([]);
   const [name, setName] = useState('');
   const [frequency, setFrequency] = useState('1');
+  const isDarkMode = useColorScheme() === 'dark';
 
   const loadMedications = useCallback(() => {
     try {
@@ -69,36 +70,36 @@ const SettingsScreen = () => {
   };
 
   const renderItem = ({ item }: { item: Medication }) => (
-    <View style={styles.card}>
+    <View style={[styles.card, isDarkMode ? styles.cardDark : styles.cardLight]}>
       <View style={styles.cardInfo}>
-        <Text style={styles.medName}>{item.name}</Text>
-        <Text style={styles.medFreq}>{item.frequency} times per day</Text>
+        <Text style={[styles.medName, isDarkMode ? styles.textWhite : styles.textDark]}>{item.name}</Text>
+        <Text style={[styles.medFreq, isDarkMode ? styles.textGray : styles.textLight]}>{item.frequency} times per day</Text>
       </View>
       <TouchableOpacity
         style={styles.deleteButton}
         onPress={() => handleDeleteMedication(item.id)}
       >
-        <Icon name="delete-outline" size={24} color="#dc3545" />
+        <Icon name="delete-outline" size={24} color={styles.deleteIcon.color} />
       </TouchableOpacity>
     </View>
   );
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.header}>Manage Medications</Text>
+    <View style={[styles.container, isDarkMode ? styles.containerDark : styles.containerLight]}>
+      <Text style={[styles.header, isDarkMode ? styles.textWhite : styles.textDark]}>Manage Medications</Text>
       
-      <View style={styles.addForm}>
+      <View style={[styles.addForm, isDarkMode ? styles.addFormDark : styles.addFormLight]}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, isDarkMode ? styles.inputDark : styles.inputLight]}
           placeholder="Medication Name (e.g. Aspirin)"
           value={name}
           onChangeText={setName}
-          placeholderTextColor="#999"
+          placeholderTextColor={isDarkMode ? styles.textGray.color : styles.inputPlaceholder.color}
         />
         <View style={styles.freqRow}>
-          <Text style={styles.label}>Times per day:</Text>
+          <Text style={[styles.label, isDarkMode ? styles.textWhite : styles.textDark]}>Times per day:</Text>
           <TextInput
-            style={[styles.input, styles.freqInput]}
+            style={[styles.input, styles.freqInput, isDarkMode ? styles.inputDark : styles.inputLight]}
             keyboardType="numeric"
             value={frequency}
             onChangeText={setFrequency}
@@ -122,18 +123,33 @@ const SettingsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
     padding: 20,
+  },
+  containerLight: {
+    backgroundColor: '#f8f9fa',
+  },
+  containerDark: {
+    backgroundColor: '#121212',
   },
   header: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#333',
     marginBottom: 20,
     marginTop: 40,
   },
+  textWhite: {
+    color: '#fff',
+  },
+  textDark: {
+    color: '#333',
+  },
+  textGray: {
+    color: '#aaa',
+  },
+  textLight: {
+    color: '#666',
+  },
   addForm: {
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
     marginBottom: 24,
@@ -143,13 +159,29 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
   },
+  addFormLight: {
+    backgroundColor: '#fff',
+  },
+  addFormDark: {
+    backgroundColor: '#1e1e1e',
+  },
   input: {
     borderWidth: 1,
-    borderColor: '#ddd',
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
     marginBottom: 12,
+  },
+  inputLight: {
+    borderColor: '#ddd',
+    color: '#333',
+  },
+  inputDark: {
+    borderColor: '#444',
+    color: '#fff',
+  },
+  inputPlaceholder: {
+    color: '#999',
   },
   freqRow: {
     flexDirection: 'row',
@@ -157,7 +189,6 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    color: '#333',
     marginRight: 10,
   },
   freqInput: {
@@ -183,7 +214,6 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   card: {
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
@@ -191,21 +221,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  cardLight: {
+    backgroundColor: '#fff',
+  },
+  cardDark: {
+    backgroundColor: '#1e1e1e',
+  },
   cardInfo: {
     flex: 1,
   },
   medName: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
   },
   medFreq: {
     fontSize: 14,
-    color: '#666',
     marginTop: 4,
   },
   deleteButton: {
     padding: 8,
+  },
+  deleteIcon: {
+    color: '#dc3545',
   },
 });
 

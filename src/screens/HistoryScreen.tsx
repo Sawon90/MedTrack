@@ -1,16 +1,18 @@
 import React, { useCallback, useState } from 'react';
 import {
-  SafeAreaView,
   SectionList,
   StyleSheet,
   Text,
   TouchableOpacity,
+  useColorScheme,
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Calendar } from 'react-native-calendars';
 import { getHistory } from '../database/db';
+import { Theme } from 'react-native-calendars/src/types';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface DaySummary {
   date: string;
@@ -28,6 +30,7 @@ const HistoryScreen = () => {
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [historyData, setHistoryData] = useState<DaySummary[]>([]);
   const navigation = useNavigation();
+  const isDarkMode = useColorScheme() === 'dark';
 
   const fetchHistory = useCallback(() => {
     const end = new Date();
@@ -95,32 +98,43 @@ const HistoryScreen = () => {
     }, [fetchHistory])
   );
 
+  const HeaderRightButton = useCallback(
+    () => (
+      <TouchableOpacity
+        onPress={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
+        style={styles.headerRight}
+      >
+        <Icon
+          name={viewMode === 'list' ? 'calendar-month' : 'format-list-bulleted'}
+          size={24}
+          color="#007bff"
+        />
+      </TouchableOpacity>
+    ),
+    [viewMode],
+  );
+
   React.useLayoutEffect(() => {
     navigation.setOptions({
-      headerRight: () => (
-        <TouchableOpacity
-          onPress={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
-          style={{ marginRight: 15 }}
-        >
-          <Icon
-            name={viewMode === 'list' ? 'calendar-month' : 'format-list-bulleted'}
-            size={24}
-            color="#007bff"
-          />
-        </TouchableOpacity>
-      ),
+      headerRight: HeaderRightButton,
     });
-  }, [navigation, viewMode]);
+  }, [navigation, HeaderRightButton]);
 
   const renderSectionHeader = ({ section: { title, missedCount, status } }: any) => {
-    const bgColor =
-      status === 'green' ? '#d4edda' : status === 'yellow' ? '#fff3cd' : '#f8d7da';
-    const textColor =
-      status === 'green' ? '#155724' : status === 'yellow' ? '#856404' : '#721c24';
+    const isGreen = status === 'green';
+    const isYellow = status === 'yellow';
 
     return (
-      <View style={[styles.header, { backgroundColor: bgColor }]}>
-        <Text style={[styles.headerText, { color: textColor }]}>
+      <View style={[
+        styles.header,
+        isGreen ? styles.headerGreen : isYellow ? styles.headerYellow : styles.headerRed,
+        isDarkMode && (isGreen ? styles.headerGreenDark : isYellow ? styles.headerYellowDark : styles.headerRedDark)
+      ]}>
+        <Text style={[
+          styles.headerText,
+          isGreen ? styles.textGreen : isYellow ? styles.textYellow : styles.textRed,
+          isDarkMode && (isGreen ? styles.textGreenDark : isYellow ? styles.textYellowDark : styles.textRedDark)
+        ]}>
           {new Date(title).toLocaleDateString(undefined, {
             weekday: 'long',
             month: 'short',
@@ -128,7 +142,11 @@ const HistoryScreen = () => {
           })}
         </Text>
         {missedCount > 0 && (
-          <View style={[styles.badge, { backgroundColor: textColor }]}>
+          <View style={[
+            styles.badge,
+            isGreen ? styles.bgGreen : isYellow ? styles.bgYellow : styles.bgRed,
+            isDarkMode && (isGreen ? styles.bgGreenDark : isYellow ? styles.bgYellowDark : styles.bgRedDark)
+          ]}>
             <Text style={styles.badgeText}>{missedCount} Missed</Text>
           </View>
         )}
@@ -137,9 +155,9 @@ const HistoryScreen = () => {
   };
 
   const renderItem = ({ item }: any) => (
-    <View style={styles.item}>
-      <Text style={styles.itemName}>{item.name}</Text>
-      <Text style={styles.itemDose}>
+    <View style={[styles.item, isDarkMode ? styles.itemDark : styles.itemLight]}>
+      <Text style={[styles.itemName, isDarkMode ? styles.textWhite : styles.textDark]}>{item.name}</Text>
+      <Text style={[styles.itemDose, isDarkMode ? styles.textGray : styles.textLight]}>
         {item.taken} / {item.target} doses
       </Text>
     </View>
@@ -157,10 +175,35 @@ const HistoryScreen = () => {
     return marked;
   };
 
+  const calendarTheme: Theme = React.useMemo(
+    () => ({
+      backgroundColor: isDarkMode ? '#121212' : '#ffffff',
+      calendarBackground: isDarkMode ? '#121212' : '#ffffff',
+      textSectionTitleColor: isDarkMode ? '#aaa' : '#b6c1cd',
+      selectedDayBackgroundColor: '#007bff',
+      selectedDayTextColor: '#ffffff',
+      todayTextColor: '#007bff',
+      dayTextColor: isDarkMode ? '#ffffff' : '#2d4150',
+      textDisabledColor: isDarkMode ? '#444' : '#d9e1e8',
+      dotColor: '#007bff',
+      selectedDotColor: '#ffffff',
+      arrowColor: '#007bff',
+      monthTextColor: isDarkMode ? '#ffffff' : '#007bff',
+      indicatorColor: '#007bff',
+      textDayFontWeight: '300',
+      textMonthFontWeight: 'bold',
+      textDayHeaderFontWeight: '300',
+      textDayFontSize: 16,
+      textMonthFontSize: 16,
+      textDayHeaderFontSize: 16,
+    }),
+    [isDarkMode],
+  );
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.topBar}>
-        <Text style={styles.title}>History</Text>
+    <SafeAreaView style={[styles.container, isDarkMode ? styles.containerDark : styles.containerLight]}>
+      <View style={[styles.topBar, isDarkMode ? styles.topBarDark : styles.topBarLight]}>
+        <Text style={[styles.title, isDarkMode ? styles.textWhite : styles.textDark]}>History</Text>
         <TouchableOpacity
           onPress={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
         >
@@ -189,23 +232,20 @@ const HistoryScreen = () => {
         <View style={styles.calendarContainer}>
           <Calendar
             markedDates={getMarkedDates()}
-            theme={{
-              todayTextColor: '#007bff',
-              arrowColor: '#007bff',
-            }}
+            theme={calendarTheme}
           />
-          <View style={styles.legend}>
+          <View style={[styles.legend, isDarkMode ? styles.legendDark : styles.legendLight]}>
             <View style={styles.legendItem}>
-              <View style={[styles.dot, { backgroundColor: '#28a745' }]} />
-              <Text>Full Adherence</Text>
+              <View style={[styles.dot, styles.dotGreen]} />
+              <Text style={isDarkMode ? styles.textWhite : styles.textDark}>Full Adherence</Text>
             </View>
             <View style={styles.legendItem}>
-              <View style={[styles.dot, { backgroundColor: '#ffc107' }]} />
-              <Text>Partial</Text>
+              <View style={[styles.dot, styles.dotYellow]} />
+              <Text style={isDarkMode ? styles.textWhite : styles.textDark}>Partial</Text>
             </View>
             <View style={styles.legendItem}>
-              <View style={[styles.dot, { backgroundColor: '#dc3545' }]} />
-              <Text>None</Text>
+              <View style={[styles.dot, styles.dotRed]} />
+              <Text style={isDarkMode ? styles.textWhite : styles.textDark}>None</Text>
             </View>
           </View>
         </View>
@@ -217,26 +257,106 @@ const HistoryScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  containerLight: {
     backgroundColor: '#f8f9fa',
+  },
+  containerDark: {
+    backgroundColor: '#121212',
   },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 15,
-    backgroundColor: '#fff',
     borderBottomWidth: 1,
+  },
+  topBarLight: {
+    backgroundColor: '#fff',
     borderBottomColor: '#eee',
+  },
+  topBarDark: {
+    backgroundColor: '#1e1e1e',
+    borderBottomColor: '#333',
   },
   title: {
     fontSize: 20,
     fontWeight: 'bold',
+  },
+  textWhite: {
+    color: '#fff',
+  },
+  textDark: {
+    color: '#333',
+  },
+  textGray: {
+    color: '#aaa',
+  },
+  textLight: {
+    color: '#666',
+  },
+  headerRight: {
+    marginRight: 15,
   },
   header: {
     padding: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  headerGreen: {
+    backgroundColor: '#d4edda',
+  },
+  headerYellow: {
+    backgroundColor: '#fff3cd',
+  },
+  headerRed: {
+    backgroundColor: '#f8d7da',
+  },
+  headerGreenDark: {
+    backgroundColor: '#1b2e1c',
+  },
+  headerYellowDark: {
+    backgroundColor: '#3e361a',
+  },
+  headerRedDark: {
+    backgroundColor: '#3a1f21',
+  },
+  textGreen: {
+    color: '#155724',
+  },
+  textYellow: {
+    color: '#856404',
+  },
+  textRed: {
+    color: '#721c24',
+  },
+  textGreenDark: {
+    color: '#a3cfbb',
+  },
+  textYellowDark: {
+    color: '#ffe69c',
+  },
+  textRedDark: {
+    color: '#f1aeb5',
+  },
+  bgGreen: {
+    backgroundColor: '#155724',
+  },
+  bgYellow: {
+    backgroundColor: '#856404',
+  },
+  bgRed: {
+    backgroundColor: '#721c24',
+  },
+  bgGreenDark: {
+    backgroundColor: '#28a745',
+  },
+  bgYellowDark: {
+    backgroundColor: '#ffc107',
+  },
+  bgRedDark: {
+    backgroundColor: '#dc3545',
   },
   headerText: {
     fontWeight: 'bold',
@@ -253,19 +373,24 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   item: {
-    backgroundColor: '#fff',
     padding: 15,
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
+  },
+  itemLight: {
+    backgroundColor: '#fff',
     borderBottomColor: '#eee',
+  },
+  itemDark: {
+    backgroundColor: '#1e1e1e',
+    borderBottomColor: '#333',
   },
   itemName: {
     fontSize: 16,
   },
   itemDose: {
     fontSize: 14,
-    color: '#666',
   },
   calendarContainer: {
     flex: 1,
@@ -276,8 +401,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     marginTop: 20,
     padding: 10,
-    backgroundColor: '#fff',
     borderRadius: 8,
+  },
+  legendLight: {
+    backgroundColor: '#fff',
+  },
+  legendDark: {
+    backgroundColor: '#1e1e1e',
   },
   legendItem: {
     flexDirection: 'row',
@@ -288,6 +418,15 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
     marginRight: 5,
+  },
+  dotGreen: {
+    backgroundColor: '#28a745',
+  },
+  dotYellow: {
+    backgroundColor: '#ffc107',
+  },
+  dotRed: {
+    backgroundColor: '#dc3545',
   },
 });
 

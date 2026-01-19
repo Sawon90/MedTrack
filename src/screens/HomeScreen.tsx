@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useColorScheme,
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -21,6 +22,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 const HomeScreen = () => {
   const [medications, setMedications] = useState<MedicationWithLogs[]>([]);
   const navigation = useNavigation<any>();
+  const isDarkMode = useColorScheme() === 'dark';
 
   const loadData = useCallback(() => {
     try {
@@ -125,10 +127,14 @@ const HomeScreen = () => {
     const isCompleted = item.logs.length >= item.frequency;
 
     return (
-      <View style={[styles.card, isCompleted && styles.cardCompleted]}>
+      <View style={[
+        styles.card,
+        isDarkMode ? styles.cardDark : styles.cardLight,
+        isCompleted && (isDarkMode ? styles.cardCompletedDark : styles.cardCompleted)
+      ]}>
         <View style={styles.cardInfo}>
-          <Text style={styles.medName}>{item.name}</Text>
-          <Text style={styles.medStatus}>
+          <Text style={[styles.medName, isDarkMode ? styles.textWhite : styles.textDark]}>{item.name}</Text>
+          <Text style={[styles.medStatus, isDarkMode ? styles.textGray : styles.textLight]}>
             {item.logs.length} / {item.frequency} doses taken today
           </Text>
         </View>
@@ -151,7 +157,7 @@ const HomeScreen = () => {
             style={styles.moreButton}
             onPress={() => showMoreOptions(item)}
           >
-            <Icon name="dots-vertical" size={24} color="#666" />
+            <Icon name="dots-vertical" size={24} color={isDarkMode ? '#aaa' : '#666'} />
           </TouchableOpacity>
         </View>
       </View>
@@ -159,8 +165,8 @@ const HomeScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.header}>Today's Tracker</Text>
+    <View style={[styles.container, isDarkMode ? styles.containerDark : styles.containerLight]}>
+      <Text style={[styles.header, isDarkMode ? styles.textWhite : styles.textDark]}>Today's Tracker</Text>
       <FlatList
         data={medications}
         keyExtractor={item => item.id.toString()}
@@ -168,8 +174,8 @@ const HomeScreen = () => {
         contentContainerStyle={styles.list}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No medications added yet.</Text>
-            <Text style={styles.emptySubText}>
+            <Text style={[styles.emptyText, isDarkMode ? styles.textGray : styles.textLight]}>No medications added yet.</Text>
+            <Text style={[styles.emptySubText, isDarkMode ? styles.textGray : styles.textLight]}>
               <Text
                 style={styles.linkText}
                 onPress={() => navigation.navigate('Meds')}>
@@ -187,21 +193,36 @@ const HomeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
     padding: 20,
+  },
+  containerLight: {
+    backgroundColor: '#f8f9fa',
+  },
+  containerDark: {
+    backgroundColor: '#121212',
   },
   header: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#333',
     marginBottom: 20,
     marginTop: 40,
+  },
+  textWhite: {
+    color: '#fff',
+  },
+  textDark: {
+    color: '#333',
+  },
+  textGray: {
+    color: '#aaa',
+  },
+  textLight: {
+    color: '#666',
   },
   list: {
     paddingBottom: 20,
   },
   card: {
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
@@ -214,8 +235,19 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
   },
+  cardLight: {
+    backgroundColor: '#fff',
+  },
+  cardDark: {
+    backgroundColor: '#1e1e1e',
+  },
   cardCompleted: {
     backgroundColor: '#e8f5e9',
+    borderColor: '#4caf50',
+    borderWidth: 1,
+  },
+  cardCompletedDark: {
+    backgroundColor: '#1b2e1c',
     borderColor: '#4caf50',
     borderWidth: 1,
   },
@@ -225,11 +257,9 @@ const styles = StyleSheet.create({
   medName: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
   },
   medStatus: {
     fontSize: 14,
-    color: '#666',
     marginTop: 4,
   },
   cardActions: {
@@ -263,13 +293,11 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: '#666',
     fontWeight: 'bold',
   },
   emptySubText: {
     fontSize: 16,
     marginTop: 8,
-    color: '#666',
   },
   linkText: {
     color: '#007bff',

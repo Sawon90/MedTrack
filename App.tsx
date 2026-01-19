@@ -1,5 +1,9 @@
 import React, { useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import HomeScreen from './src/screens/HomeScreen';
@@ -10,6 +14,19 @@ import { StatusBar, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const Tab = createBottomTabNavigator();
+const getTabBarIcon =
+  (routeName: string) =>
+  ({ color, size }: { color: string; size: number }) => {
+    let iconName = '';
+    if (routeName === 'Today') {
+      iconName = 'calendar-check';
+    } else if (routeName === 'History') {
+      iconName = 'history';
+    } else if (routeName === 'Meds') {
+      iconName = 'pill';
+    }
+    return <Icon name={iconName} size={size} color={color} />;
+  };
 
 function App(): React.JSX.Element {
   const isDarkMode = useColorScheme() === 'dark';
@@ -20,21 +37,15 @@ function App(): React.JSX.Element {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <NavigationContainer>
+      <StatusBar
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        backgroundColor="transparent"
+        translucent={true}
+      />
+      <NavigationContainer theme={isDarkMode ? DarkTheme : DefaultTheme}>
         <Tab.Navigator
           screenOptions={({ route }) => ({
-            tabBarIcon: ({ color, size }) => {
-              let iconName = '';
-              if (route.name === 'Today') {
-                iconName = 'calendar-check';
-              } else if (route.name === 'History') {
-                iconName = 'history';
-              } else if (route.name === 'Meds') {
-                iconName = 'pill';
-              }
-              return <Icon name={iconName} size={size} color={color} />;
-            },
+            tabBarIcon: getTabBarIcon(route.name),
             tabBarActiveTintColor: '#007bff',
             tabBarInactiveTintColor: 'gray',
             headerShown: false,
