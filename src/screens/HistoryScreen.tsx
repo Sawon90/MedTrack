@@ -1,12 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import {
-  SectionList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { SectionList, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Calendar } from 'react-native-calendars';
@@ -22,6 +15,8 @@ interface DaySummary {
     taken: number;
     target: number;
   }[];
+  totalTarget: number;
+  totalTaken: number;
   missedCount: number;
   status: 'green' | 'yellow' | 'red';
 }
@@ -29,6 +24,7 @@ interface DaySummary {
 const HistoryScreen = () => {
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [historyData, setHistoryData] = useState<DaySummary[]>([]);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const navigation = useNavigation();
   const isDarkMode = useColorScheme() === 'dark';
 
@@ -48,16 +44,14 @@ const HistoryScreen = () => {
       d.setDate(end.getDate() - i);
       const dateStr = formatDate(d);
 
-      const activeMeds = medications.filter(
-        (m) => formatDate(new Date(m.created_at)) <= dateStr
-      );
+      const activeMeds = medications
+        .filter(m => formatDate(new Date(m.created_at)) <= dateStr)
+        .filter(m => !m.end_date || formatDate(new Date(m.end_date)) >= dateStr);
 
       if (activeMeds.length === 0) continue;
 
-      const dayMeds = activeMeds.map((m) => {
-        const log = logs.find(
-          (l: any) => l.medication_id === m.id && l.log_date === dateStr
-        );
+      const dayMeds = activeMeds.map(m => {
+        const log = logs.find((l: any) => l.medication_id === m.id && l.log_date === dateStr);
         return {
           id: m.id,
           name: m.name,
@@ -66,10 +60,7 @@ const HistoryScreen = () => {
         };
       });
 
-      const missedCount = dayMeds.reduce(
-        (acc, curr) => acc + Math.max(0, curr.target - curr.taken),
-        0
-      );
+      const missedCount = dayMeds.reduce((acc, curr) => acc + Math.max(0, curr.target - curr.taken), 0);
 
       let status: 'green' | 'yellow' | 'red' = 'green';
       const totalTaken = dayMeds.reduce((acc, curr) => acc + curr.taken, 0);
@@ -84,18 +75,37 @@ const HistoryScreen = () => {
       grouped[dateStr] = {
         date: dateStr,
         medications: dayMeds,
+        totalTarget,
+        totalTaken,
         missedCount,
         status,
       };
     }
 
-    setHistoryData(Object.values(grouped).sort((a, b) => b.date.localeCompare(a.date)));
+    const historyArray = Object.values(grouped).sort((a, b) => b.date.localeCompare(a.date));
+    setHistoryData(historyArray);
+    // Auto-expand only the first (most recent) section
+    if (historyArray.length > 0) {
+      setExpandedSections(new Set([historyArray[0].date]));
+    }
+  }, []);
+
+  const toggleSection = useCallback((sectionTitle: string) => {
+    setExpandedSections(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(sectionTitle)) {
+        newSet.delete(sectionTitle);
+      } else {
+        newSet.add(sectionTitle);
+      }
+      return newSet;
+    });
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       fetchHistory();
-    }, [fetchHistory])
+    }, [fetchHistory]),
   );
 
   const HeaderRightButton = useCallback(
@@ -104,11 +114,7 @@ const HistoryScreen = () => {
         onPress={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
         style={styles.headerRight}
       >
-        <Icon
-          name={viewMode === 'list' ? 'calendar-month' : 'format-list-bulleted'}
-          size={24}
-          color="#007bff"
-        />
+        <Icon name={viewMode === 'list' ? 'calendar-month' : 'format-list-bulleted'} size={24} color="#007bff" />
       </TouchableOpacity>
     ),
     [viewMode],
@@ -120,37 +126,55 @@ const HistoryScreen = () => {
     });
   }, [navigation, HeaderRightButton]);
 
-  const renderSectionHeader = ({ section: { title, missedCount, status } }: any) => {
+  const renderSectionHeader = ({ section: { title, totalTarget, missedCount, status } }: any) => {
+    const isExpanded = expandedSections.has(title);
     const isGreen = status === 'green';
     const isYellow = status === 'yellow';
 
     return (
-      <View style={[
-        styles.header,
-        isGreen ? styles.headerGreen : isYellow ? styles.headerYellow : styles.headerRed,
-        isDarkMode && (isGreen ? styles.headerGreenDark : isYellow ? styles.headerYellowDark : styles.headerRedDark)
-      ]}>
-        <Text style={[
-          styles.headerText,
-          isGreen ? styles.textGreen : isYellow ? styles.textYellow : styles.textRed,
-          isDarkMode && (isGreen ? styles.textGreenDark : isYellow ? styles.textYellowDark : styles.textRedDark)
-        ]}>
-          {new Date(title).toLocaleDateString(undefined, {
-            weekday: 'long',
-            month: 'short',
-            day: 'numeric',
-          })}
-        </Text>
-        {missedCount > 0 && (
-          <View style={[
-            styles.badge,
-            isGreen ? styles.bgGreen : isYellow ? styles.bgYellow : styles.bgRed,
-            isDarkMode && (isGreen ? styles.bgGreenDark : isYellow ? styles.bgYellowDark : styles.bgRedDark)
-          ]}>
-            <Text style={styles.badgeText}>{missedCount} Missed</Text>
-          </View>
-        )}
-      </View>
+      <TouchableOpacity
+        style={[
+          styles.header,
+          isDarkMode ? styles.sectionSeparatorDark : styles.sectionSeparatorLight,
+          isGreen ? styles.headerGreen : isYellow ? styles.headerYellow : styles.headerRed,
+          isDarkMode && (isGreen ? styles.headerGreenDark : isYellow ? styles.headerYellowDark : styles.headerRedDark),
+        ]}
+        onPress={() => toggleSection(title)}
+      >
+        <View style={styles.headerContent}>
+          <Text
+            style={[
+              styles.headerText,
+              isGreen ? styles.textGreen : isYellow ? styles.textYellow : styles.textRed,
+              isDarkMode && (isGreen ? styles.textGreenDark : isYellow ? styles.textYellowDark : styles.textRedDark),
+            ]}
+          >
+            {new Date(title).toLocaleDateString(undefined, {
+              weekday: 'long',
+              month: 'short',
+              day: 'numeric',
+            })}
+          </Text>
+          {missedCount > 0 && (
+            <View
+              style={[
+                styles.badge,
+                isGreen ? styles.bgGreen : isYellow ? styles.bgYellow : styles.bgRed,
+                isDarkMode && (isGreen ? styles.bgGreenDark : isYellow ? styles.bgYellowDark : styles.bgRedDark),
+              ]}
+            >
+              <Text style={styles.badgeText}>
+                {missedCount} of {totalTarget} Missed
+              </Text>
+            </View>
+          )}
+        </View>
+        <Icon
+          name={isExpanded ? 'chevron-up' : 'chevron-down'}
+          size={20}
+          color={isGreen ? '#155724' : isYellow ? '#856404' : '#721c24'}
+        />
+      </TouchableOpacity>
     );
   };
 
@@ -165,11 +189,10 @@ const HistoryScreen = () => {
 
   const getMarkedDates = () => {
     const marked: any = {};
-    historyData.forEach((day) => {
+    historyData.forEach(day => {
       marked[day.date] = {
         selected: true,
-        selectedColor:
-          day.status === 'green' ? '#28a745' : day.status === 'yellow' ? '#ffc107' : '#dc3545',
+        selectedColor: day.status === 'green' ? '#28a745' : day.status === 'yellow' ? '#ffc107' : '#dc3545',
       };
     });
     return marked;
@@ -204,24 +227,19 @@ const HistoryScreen = () => {
     <SafeAreaView style={[styles.container, isDarkMode ? styles.containerDark : styles.containerLight]}>
       <View style={[styles.topBar, isDarkMode ? styles.topBarDark : styles.topBarLight]}>
         <Text style={[styles.title, isDarkMode ? styles.textWhite : styles.textDark]}>History</Text>
-        <TouchableOpacity
-          onPress={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
-        >
-          <Icon
-            name={viewMode === 'list' ? 'calendar-month' : 'format-list-bulleted'}
-            size={24}
-            color="#007bff"
-          />
+        <TouchableOpacity onPress={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}>
+          <Icon name={viewMode === 'list' ? 'calendar-month' : 'format-list-bulleted'} size={24} color="#007bff" />
         </TouchableOpacity>
       </View>
 
       {viewMode === 'list' ? (
         <SectionList
-          sections={historyData.map((d) => ({
+          sections={historyData.map(d => ({
             title: d.date,
+            totalTarget: d.totalTarget,
             missedCount: d.missedCount,
             status: d.status,
-            data: d.medications,
+            data: expandedSections.has(d.date) ? d.medications : [],
           }))}
           keyExtractor={(item, index) => item.id.toString() + index}
           renderItem={renderItem}
@@ -230,10 +248,7 @@ const HistoryScreen = () => {
         />
       ) : (
         <View style={styles.calendarContainer}>
-          <Calendar
-            markedDates={getMarkedDates()}
-            theme={calendarTheme}
-          />
+          <Calendar markedDates={getMarkedDates()} theme={calendarTheme} />
           <View style={[styles.legend, isDarkMode ? styles.legendDark : styles.legendLight]}>
             <View style={styles.legendItem}>
               <View style={[styles.dot, styles.dotGreen]} />
@@ -321,6 +336,20 @@ const styles = StyleSheet.create({
   },
   headerRedDark: {
     backgroundColor: '#3a1f21',
+  },
+  headerContent: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  sectionSeparatorLight: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#f8f9fa',
+  },
+  sectionSeparatorDark: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#121212',
   },
   textGreen: {
     color: '#155724',

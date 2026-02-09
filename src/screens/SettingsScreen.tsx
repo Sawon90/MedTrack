@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Alert, Keyboard, useColorScheme } from 'react-native';
-import { getMedications, addMedication, deleteMedication } from '../database/db';
+import { getActiveMedications, addMedication, deleteMedication } from '../database/db';
 import { Medication } from '../types';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
@@ -12,7 +12,7 @@ const SettingsScreen = () => {
 
   const loadMedications = useCallback(() => {
     try {
-      const data = getMedications();
+      const data = getActiveMedications();
       setMedications(data);
     } catch (error) {
       console.error('Failed to load medications', error);

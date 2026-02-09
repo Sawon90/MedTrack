@@ -12,7 +12,7 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import {
   getAllTodaysLogs,
-  getMedications,
+  getActiveMedications,
   logDose,
   deleteLastDose,
 } from '../database/db';
@@ -26,7 +26,7 @@ const HomeScreen = () => {
 
   const loadData = useCallback(() => {
     try {
-      const meds = getMedications();
+      const meds = getActiveMedications();
       const logs = getAllTodaysLogs();
 
       const combined = meds.map(med => ({
